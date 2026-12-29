@@ -54,7 +54,7 @@ class OverviewSection extends ConsumerWidget {
                     Text('Overview & Analytics', style: Theme.of(context).textTheme.headlineLarge),
                     const SizedBox(height: 4),
                     const Text(
-                      'Live snapshot of BolaVerse activity from Data Connect and real-time Firestore streams.',
+                      'Live snapshot of BolaVerse activity  and real-time streams.',
                       style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                     ),
                   ],

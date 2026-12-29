@@ -217,7 +217,7 @@ class _MatchesState extends ConsumerState<LiveMatchesSection> {
     return _sectionPage(
       context,
       heading: 'Matches & Fixtures',
-      subtitle: 'Browse live competitions, matchdays, scores, and fixture statuses from Firebase Data Connect.',
+      subtitle: 'Browse live competitions, matchdays, scores, and fixture statuses',
       children: [
         // Filter Card
         Container(
@@ -1324,7 +1324,7 @@ class _RankingState extends ConsumerState<TeamRankingSection> {
     return _sectionPage(
       context,
       heading: 'Team Ranking Preview',
-      subtitle: 'Calculate a league leaderboard counting only one team\'s matches. Read-only preview — does not alter the mobile app.',
+      subtitle: 'Calculate a league leaderboard counting only one team\'s matches.',
       children: [
         AdminSectionCard(
           title: 'Ranking Configuration',

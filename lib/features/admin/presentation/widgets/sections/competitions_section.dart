@@ -68,7 +68,7 @@ class _CompetitionsSectionState extends ConsumerState<CompetitionsSection> {
               Text('Competitions & Challenges', style: Theme.of(context).textTheme.headlineLarge),
               const SizedBox(height: 4),
               const Text(
-                'Live tournaments from Data Connect with Streak & Perfect Challenge leaderboards. Click any competition to inspect its challenges.',
+                'Live tournaments with Streak & Perfect Challenge leaderboards. Click any competition to inspect its challenges.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
             ],
