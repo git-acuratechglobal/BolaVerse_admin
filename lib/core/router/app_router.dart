@@ -39,14 +39,29 @@ class AppRoutes {
   static const String joinLeague = '/joinLeague';
 }
 
+/// Bridges Riverpod auth state changes into GoRouter's `refreshListenable`
+/// so GoRouter is created once and never resets the current route on reload.
+class _AuthRefreshListenable extends ChangeNotifier {
+  _AuthRefreshListenable(Ref ref) {
+    ref.listen<AdminAuthState>(adminAuthProvider, (_, __) => notifyListeners());
+  }
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(adminAuthProvider);
+  final refreshListenable = _AuthRefreshListenable(ref);
+  ref.onDispose(refreshListenable.dispose);
 
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.adminLogin,
     debugLogDiagnostics: false,
+    refreshListenable: refreshListenable,
     redirect: (context, state) {
+      final authState = ref.read(adminAuthProvider);
+      if (authState.isRestoring) {
+        return null;
+      }
+
       final loc = state.matchedLocation;
       final isLoggedIn = authState.isLoggedIn;
       final isLoggingIn = loc == AppRoutes.adminLogin || loc == AppRoutes.initial;

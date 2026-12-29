@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bola_verse/core/router/app_router.dart';
 import 'package:bola_verse/core/theme/app_theme.dart';
+import 'package:bola_verse/features/admin/providers/admin_auth_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,12 +27,24 @@ class BolaVersaAdminApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final isRestoring = ref.watch(adminAuthProvider.select((s) => s.isRestoring));
 
     return MaterialApp.router(
       title: 'BolaVersa Admin',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: router,
+      builder: (context, child) {
+        if (isRestoring) {
+          return const Scaffold(
+            backgroundColor: AppColors.backgroundDark,
+            body: Center(
+              child: CircularProgressIndicator(color: AppColors.accent),
+            ),
+          );
+        }
+        return child ?? const SizedBox.shrink();
+      },
     );
   }
 }

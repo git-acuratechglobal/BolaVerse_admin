@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:bola_verse/core/router/app_router.dart';
 import 'package:bola_verse/core/theme/app_theme.dart';
 import 'package:bola_verse/features/admin/providers/admin_auth_provider.dart';
+import 'package:bola_verse/features/admin/providers/session_storage.dart';
 import 'package:bola_verse/features/admin/presentation/widgets/admin_sidebar.dart';
 import 'package:bola_verse/features/admin/presentation/widgets/sections/overview_section.dart';
 import 'package:bola_verse/features/admin/presentation/widgets/sections/competitions_section.dart';
@@ -18,7 +19,23 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
-  AdminSection _section = AdminSection.overview;
+  final AdminSessionStorage _storage = AdminSessionStorage();
+  late AdminSection _section;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = _storage.readActiveTab();
+    _section = AdminSection.values.firstWhere(
+      (s) => s.name == saved,
+      orElse: () => AdminSection.overview,
+    );
+  }
+
+  void _selectSection(AdminSection s) {
+    _storage.writeActiveTab(s.name);
+    setState(() => _section = s);
+  }
 
   static const _titles = {
     AdminSection.overview: 'Dashboard',
@@ -34,7 +51,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   Widget _buildSection() {
     switch (_section) {
       case AdminSection.overview:
-        return OverviewSection(onNavigate: (s) => setState(() => _section = s));
+        return OverviewSection(onNavigate: _selectSection);
       case AdminSection.users:
         return const LiveUsersSection();
       case AdminSection.leagues:
@@ -56,6 +73,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(adminAuthProvider);
 
+    if (authState.isRestoring) {
+      return const Scaffold(
+        backgroundColor: AppColors.backgroundDark,
+        body: Center(child: CircularProgressIndicator(color: AppColors.accent)),
+      );
+    }
+
     // Static-preview guard: if someone lands here without logging in through
     // the admin login screen, bounce them back.
     if (!authState.isLoggedIn) {
@@ -72,7 +96,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     final sidebar = AdminSidebar(
       selected: _section,
       onSelect: (s) {
-        setState(() => _section = s);
+        _selectSection(s);
         if (isCompact) Navigator.of(context).maybePop();
       },
       adminEmail: authState.adminEmail ?? 'admin',

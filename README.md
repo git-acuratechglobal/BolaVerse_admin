@@ -4,9 +4,7 @@ Full Flutter Admin Panel dashboard application for the **BolaVersa** football pr
 
 ## Features
 
-- **Admin Authentication**: Static preview credentials:
-  - **Email**: `Admin@yomail.com`
-  - **Password**: `Admin@123`
+- **Admin Authentication**: Firebase Auth sign-in with persisted sessions and a 24-hour inactivity auto-logout (synchronized across tabs).
 - **Dashboard Overview**: Key performance indicators (Total Users, Active Leagues, Live Matches, Predictions Today), recent signups, and live fixtures.
 - **Users Management**: Filterable user roster displaying XP, global rank, nationality, join date, status pills (Active/Suspended), and actions.
 - **Leagues Management**: Filter leagues by type (Public, Private, Global, Challenge) with member count progression and management tools.
