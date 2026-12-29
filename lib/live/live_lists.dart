@@ -347,24 +347,10 @@ class _LiveLeaguesState extends ConsumerState<LiveLeaguesSection> {
                     LeagueLogoBadge(avatarKey: l.avatarKey, size: 32),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l.name,
-                            overflow: TextOverflow.ellipsis,
-                            style: _white,
-                          ),
-                          // League ID, needed on the Team ranking page.
-                          SelectableText(
-                            l.id,
-                            maxLines: 1,
-                            style: const TextStyle(
-                              color: AppColors.accent,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        l.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: _white.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],

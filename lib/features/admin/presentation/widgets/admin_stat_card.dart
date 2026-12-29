@@ -9,6 +9,7 @@ class AdminStatCard extends StatelessWidget {
     required this.icon,
     this.trend,
     this.trendUp = true,
+    this.onTap,
   });
 
   final String label;
@@ -16,10 +17,11 @@ class AdminStatCard extends StatelessWidget {
   final IconData icon;
   final String? trend;
   final bool trendUp;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
@@ -93,6 +95,17 @@ class AdminStatCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+    if (onTap == null) return content;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        hoverColor: AppColors.accent.withValues(alpha: 0.06),
+        onTap: onTap,
+        child: content,
       ),
     );
   }

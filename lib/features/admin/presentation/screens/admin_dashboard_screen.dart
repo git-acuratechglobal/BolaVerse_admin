@@ -34,7 +34,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   Widget _buildSection() {
     switch (_section) {
       case AdminSection.overview:
-        return const OverviewSection();
+        return OverviewSection(onNavigate: (s) => setState(() => _section = s));
       case AdminSection.users:
         return const LiveUsersSection();
       case AdminSection.leagues:

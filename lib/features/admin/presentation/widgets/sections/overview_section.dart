@@ -3,13 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:bola_verse/core/theme/app_theme.dart';
 import 'package:bola_verse/features/admin/presentation/widgets/admin_common.dart';
+import 'package:bola_verse/features/admin/presentation/widgets/admin_sidebar.dart';
 import 'package:bola_verse/features/admin/presentation/widgets/admin_stat_card.dart';
 import 'package:bola_verse/live/live_assets.dart';
 import 'package:bola_verse/live/live_data.dart';
 import 'package:bola_verse/live/live_lists.dart';
 
 class OverviewSection extends ConsumerWidget {
-  const OverviewSection({super.key});
+  const OverviewSection({super.key, this.onNavigate});
+  final ValueChanged<AdminSection>? onNavigate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,21 +82,25 @@ class OverviewSection extends ConsumerWidget {
                     label: 'Total users',
                     value: totalUsersText,
                     icon: Icons.people_alt_rounded,
+                    onTap: onNavigate == null ? null : () => onNavigate!(AdminSection.users),
                   ),
                   AdminStatCard(
                     label: 'Active leagues',
                     value: totalLeaguesText,
                     icon: Icons.emoji_events_rounded,
+                    onTap: onNavigate == null ? null : () => onNavigate!(AdminSection.leagues),
                   ),
                   AdminStatCard(
                     label: 'Live matches now',
                     value: '${liveMatchesList.length}',
                     icon: Icons.sports_soccer_rounded,
+                    onTap: onNavigate == null ? null : () => onNavigate!(AdminSection.matches),
                   ),
                   AdminStatCard(
                     label: 'Active competitions',
                     value: activeCompsText,
                     icon: Icons.public_rounded,
+                    onTap: onNavigate == null ? null : () => onNavigate!(AdminSection.competitions),
                   ),
                 ],
               );
