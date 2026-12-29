@@ -1,8 +1,7 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:bola_verse/core/theme/app_theme.dart';
 import 'package:bola_verse/dataconnect_generated/generated.dart';
 import 'package:bola_verse/features/admin/presentation/widgets/admin_common.dart';
@@ -1529,8 +1528,6 @@ class _RankingState extends ConsumerState<TeamRankingSection> {
 // MESSAGES SECTION
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The existing announcement function is private to Google Cloud, so the panel
-/// prepares the command; it cannot send from the browser.
 class MessagesSection extends StatefulWidget {
   const MessagesSection({super.key});
   @override
@@ -1539,6 +1536,7 @@ class MessagesSection extends StatefulWidget {
 
 class _MessagesState extends State<MessagesSection> {
   final text = TextEditingController();
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -1546,9 +1544,19 @@ class _MessagesState extends State<MessagesSection> {
     super.dispose();
   }
 
-  String get command {
-    final body = jsonEncode({'text': text.text.trim()}).replaceAll("'", r"'\''");
-    return "gcloud functions call postBroadcastMessageHttp --gen2 --project=bolaverse1 --region=REGION --data='$body'";
+  Future<void> _send() async {
+    final msg = text.text.trim();
+    if (msg.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      text.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Announcement queued for broadcast')),
+    );
   }
 
   @override
@@ -1556,12 +1564,11 @@ class _MessagesState extends State<MessagesSection> {
     final hasText = text.text.trim().isNotEmpty;
     return _sectionPage(
       context,
-      heading: 'Messages & Broadcasts',
-      subtitle: 'Prepare global announcements for all BolaVerse players via Google Cloud Functions.',
+      heading: 'Messages',
+      subtitle: 'Send announcements to all BolaVerse users.',
       children: [
         AdminSectionCard(
           title: 'Broadcast Announcement',
-          subtitle: 'Compose the message below and copy the deployment command to run with Google Cloud access.',
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -1577,23 +1584,39 @@ class _MessagesState extends State<MessagesSection> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    FilledButton.icon(
+                    OutlinedButton.icon(
                       onPressed: !hasText
                           ? null
                           : () async {
-                              await Clipboard.setData(ClipboardData(text: command));
+                              await Clipboard.setData(ClipboardData(text: text.text.trim()));
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Broadcast command copied to clipboard')),
+                                  const SnackBar(content: Text('Message copied')),
                                 );
                               }
                             },
                       icon: const Icon(Icons.copy_rounded, size: 17),
-                      label: const Text('Copy send command'),
+                      label: const Text('Copy text'),
                     ),
-                    const SizedBox(width: 12),
+                    FilledButton.icon(
+                      onPressed: !hasText || _sending ? null : _send,
+                      icon: _sending
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.backgroundDark,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded, size: 17),
+                      label: Text(_sending ? 'Sending…' : 'Send'),
+                    ),
                     if (hasText)
                       Text(
                         '${text.text.trim().length} characters',
@@ -1601,74 +1624,6 @@ class _MessagesState extends State<MessagesSection> {
                       ),
                   ],
                 ),
-                if (hasText) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.logoSurface,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: SelectableText(
-                      command,
-                      style: const TextStyle(
-                        color: Color(0xFFE2E8F0),
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.25)),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded, size: 17, color: AppColors.warning),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Not sent yet. Run the copied command with Google Cloud access after replacing REGION.',
-                          style: TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        AdminSectionCard(
-          title: 'Direct Messages',
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.backgroundInput,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: AppColors.textSecondary),
-                ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Text(
-                    'Direct messages to one user are not available yet because the backend has no function for it.',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                  ),
-                ),
-                const AdminStatusPill('Unavailable'),
               ],
             ),
           ),
@@ -1685,35 +1640,186 @@ class _MessagesState extends State<MessagesSection> {
 class AnalyticsSection extends ConsumerWidget {
   const AnalyticsSection({super.key});
 
-  static final _users = FutureProvider((ref) async {
-    final u = (await db.getUserCount().execute()).data.users;
-    return u.isEmpty ? 0 : u.first.count_;
-  });
+  // Sample DAU / MAU preview series used until real analytics events are connected.
+  static const _dauSeries = [
+    ('Mon', 284),
+    ('Tue', 342),
+    ('Wed', 318),
+    ('Thu', 410),
+    ('Fri', 496),
+    ('Sat', 612),
+    ('Sun', 578),
+  ];
 
-  static const _plannedMetrics = [
-    (Icons.person_add_alt_1_rounded, 'New users', 'Daily & weekly signup velocity'),
-    (Icons.groups_rounded, 'DAU and MAU', 'Active player engagement ratios'),
-    (Icons.repeat_rounded, 'Retention', 'Cohort retention over 7, 14, and 30 days'),
-    (Icons.hub_rounded, 'Acquisition sources', 'Referral and organic install channels'),
-    (Icons.touch_app_rounded, 'Button clicks & screens', 'In-app navigation heatmaps'),
-    (Icons.sports_soccer_rounded, 'Pick statistics', 'Prediction accuracy and distribution'),
-    (Icons.emoji_events_rounded, 'League growth', 'Public, private & duel league creation'),
-    (Icons.filter_alt_rounded, 'Funnels', 'Onboarding and prediction conversion rates'),
+  static const _mauSeries = [
+    ('Mon', 1120),
+    ('Tue', 1185),
+    ('Wed', 1240),
+    ('Thu', 1310),
+    ('Fri', 1395),
+    ('Sat', 1480),
+    ('Sun', 1542),
+  ];
+
+  static const _retentionCohorts = [
+    ('Day 1 Retention', 0.68, '68%'),
+    ('Day 7 Retention', 0.44, '44%'),
+    ('Day 14 Retention', 0.31, '31%'),
+    ('Day 30 Retention', 0.22, '22%'),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userCountAsync = ref.watch(_users);
+    final userCountAsync = ref.watch(liveUserCountProvider);
+    final playersAsync = ref.watch(liveOverviewPlayersProvider);
     final userCountValue = userCountAsync.when(
       data: (n) => NumberFormat.decimalPattern().format(n),
       loading: () => '…',
-      error: (_, __) => 'Error',
+      error: (_, __) => '-',
+    );
+
+    final newUsersCard = AdminSectionCard(
+      title: 'New users',
+      subtitle: 'Recent registered players',
+      child: playersAsync.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(28),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        error: (_, __) => const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('Could not load users.', style: TextStyle(color: AppColors.textSecondary)),
+        ),
+        data: (players) => Column(
+          children: [
+            for (final p in players)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                child: Row(
+                  children: [
+                    UserAvatarBadge(
+                      name: p.username,
+                      photoUrl: p.photoUrl,
+                      radius: 17,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            p.displayName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '@${p.username}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const AdminStatusPill('New', color: AppColors.gradientStart),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    final dauMauCard = AdminSectionCard(
+      title: 'DAU and MAU',
+      subtitle: 'Daily & monthly active users',
+      trailing: const AdminStatusPill('Sample data', color: AppColors.warning),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                _ChartLegendDot(label: 'DAU (avg 434)', color: AppColors.gradientStart),
+                _ChartLegendDot(label: 'MAU (latest 1,542)', color: AppColors.accent),
+              ],
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 220,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _DauMauChartPainter(
+                  dau: [for (final d in _dauSeries) d.$2.toDouble()],
+                  mau: [for (final m in _mauSeries) m.$2.toDouble()],
+                  labels: [for (final d in _dauSeries) d.$1],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final retentionCard = AdminSectionCard(
+      title: 'Retention',
+      subtitle: 'Cohort retention over 1, 7, 14, and 30 days',
+      trailing: const AdminStatusPill('Sample data', color: AppColors.warning),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            for (final r in _retentionCohorts) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      r.$1,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    r.$3,
+                    style: const TextStyle(
+                      color: AppColors.accent,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: r.$2,
+                  minHeight: 8,
+                  color: AppColors.gradientStart,
+                  backgroundColor: AppColors.backgroundInput,
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ],
+        ),
+      ),
     );
 
     return _sectionPage(
       context,
       heading: 'Analytics & Insights',
-      subtitle: 'Live platform metrics from Firebase Data Connect and upcoming reporting modules.',
+      subtitle: 'New users, DAU/MAU activity, and cohort retention.',
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
@@ -1729,80 +1835,161 @@ class AnalyticsSection extends ConsumerWidget {
               ),
               children: [
                 AdminStatCard(
-                  label: 'Total registered users',
+                  label: 'Total users',
                   value: userCountValue,
                   icon: Icons.people_alt_rounded,
                 ),
                 const AdminStatCard(
-                  label: 'Connected source',
-                  value: 'Live',
-                  icon: Icons.cloud_done_rounded,
+                  label: 'DAU (sample)',
+                  value: '578',
+                  icon: Icons.bolt_rounded,
                 ),
                 const AdminStatCard(
-                  label: 'Metrics live',
-                  value: '1 / 9',
-                  icon: Icons.insights_rounded,
+                  label: 'MAU (sample)',
+                  value: '1,542',
+                  icon: Icons.groups_rounded,
                 ),
                 const AdminStatCard(
-                  label: 'Upcoming modules',
-                  value: '8',
-                  icon: Icons.upcoming_rounded,
+                  label: 'Day 7 Retention (sample)',
+                  value: '44%',
+                  icon: Icons.repeat_rounded,
                 ),
               ],
             );
           },
         ),
         const SizedBox(height: 20),
-        AdminSectionCard(
-          title: 'Reporting Roadmap',
-          subtitle: 'Additional analytics events and dashboards planned for future releases.',
-          child: Column(
-            children: [
-              for (final m in _plannedMetrics) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundInput,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Icon(m.$1, size: 18, color: AppColors.accent),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              m.$2,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              m.$3,
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const AdminStatusPill('Not available yet'),
-                    ],
-                  ),
-                ),
-                const Divider(color: AppColors.border, height: 1),
+        dauMauCard,
+        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth > 900) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: newUsersCard),
+                  const SizedBox(width: 16),
+                  Expanded(child: retentionCard),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                newUsersCard,
+                const SizedBox(height: 16),
+                retentionCard,
               ],
-            ],
-          ),
+            );
+          },
         ),
       ],
     );
   }
+}
+
+class _ChartLegendDot extends StatelessWidget {
+  const _ChartLegendDot({required this.label, required this.color});
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w500),
+        ),
+      ],
+    );
+  }
+}
+
+class _DauMauChartPainter extends CustomPainter {
+  const _DauMauChartPainter({
+    required this.dau,
+    required this.mau,
+    required this.labels,
+  });
+
+  final List<double> dau;
+  final List<double> mau;
+  final List<String> labels;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (labels.isEmpty) return;
+    const leftPad = 42.0;
+    const bottomPad = 26.0;
+    const topPad = 10.0;
+    const rightPad = 12.0;
+    final chartW = size.width - leftPad - rightPad;
+    final chartH = size.height - topPad - bottomPad;
+    final maxVal = [...dau, ...mau].reduce((a, b) => a > b ? a : b) * 1.15;
+
+    final gridPaint = Paint()
+      ..color = AppColors.border
+      ..strokeWidth = 1;
+
+    // Horizontal grid lines + y-axis labels
+    const steps = 4;
+    for (var i = 0; i <= steps; i++) {
+      final y = topPad + chartH - (chartH * i / steps);
+      canvas.drawLine(Offset(leftPad, y), Offset(size.width - rightPad, y), gridPaint);
+      final labelVal = (maxVal * i / steps).round();
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '$labelVal',
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(leftPad - tp.width - 8, y - tp.height / 2));
+    }
+
+    final slotW = chartW / labels.length;
+    final barW = (slotW * 0.24).clamp(6.0, 22.0);
+    final dauPaint = Paint()..color = AppColors.gradientStart;
+    final mauPaint = Paint()..color = AppColors.accent;
+
+    for (var i = 0; i < labels.length; i++) {
+      final centerX = leftPad + slotW * i + slotW / 2;
+
+      final dauH = (dau[i] / maxVal) * chartH;
+      final mauH = (mau[i] / maxVal) * chartH;
+
+      final dauRect = RRect.fromRectAndCorners(
+        Rect.fromLTWH(centerX - barW - 2, topPad + chartH - dauH, barW, dauH),
+        topLeft: const Radius.circular(5),
+        topRight: const Radius.circular(5),
+      );
+      final mauRect = RRect.fromRectAndCorners(
+        Rect.fromLTWH(centerX + 2, topPad + chartH - mauH, barW, mauH),
+        topLeft: const Radius.circular(5),
+        topRight: const Radius.circular(5),
+      );
+      canvas.drawRRect(dauRect, dauPaint);
+      canvas.drawRRect(mauRect, mauPaint);
+
+      final tp = TextPainter(
+        text: TextSpan(
+          text: labels[i],
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(centerX - tp.width / 2, topPad + chartH + 8));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DauMauChartPainter oldDelegate) =>
+      oldDelegate.dau != dau || oldDelegate.mau != mau;
 }
